@@ -67,10 +67,27 @@ TEMPLATES = [
 WSGI_APPLICATION = 'weather_platform.wsgi.application'
 
 # Database - SQLite for development
+# Database - SQLite with /tmp support on Vercel serverless
+IS_VERCEL = 'VERCEL' in os.environ
+
+if IS_VERCEL:
+    # On Vercel, root /var/task is read-only. Only /tmp is writable.
+    import shutil
+    db_file_in_tmp = Path('/tmp/db.sqlite3')
+    base_db_file = BASE_DIR / 'db.sqlite3'
+    if not db_file_in_tmp.exists() and base_db_file.exists():
+        try:
+            shutil.copy2(base_db_file, db_file_in_tmp)
+        except Exception:
+            pass
+    DB_PATH = db_file_in_tmp
+else:
+    DB_PATH = BASE_DIR / 'db.sqlite3'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DB_PATH,
     }
 }
 
