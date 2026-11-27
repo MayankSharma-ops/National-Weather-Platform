@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}National Overview - Weather Analytics Platform{% endblock %}
+{% block nav_national %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-map me-2"></i>National Weather Overview</h2>
+    <p class="text-muted">State-wise weather summary across India (last 7 days)</p>
+</div>
+
+<div class="card chart-card mb-4">
+    <div class="card-header"><i class="bi bi-bar-chart me-2"></i>State-wise Weather Comparison</div>
+    <div class="card-body">
+        <canvas id="stateChart" height="100"></canvas>
+    </div>
+</div>
+
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-table me-2"></i>State-wise Weather Data</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0" id="stateTable">
+            <thead>
+                <tr>
+                    <th>State</th>
+                    <th>Avg Temperature (°C)</th>
+                    <th>Total Rainfall (mm)</th>
+                    <th>Max Wind Speed (km/h)</th>
+                    <th>Latitude</th>
+                    <th>Longitude</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const stateData = JSON.parse('{{ state_weather|escapejs }}');
+
+    // Populate table
+    const tbody = document.querySelector('#stateTable tbody');
+    stateData.forEach(s => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><strong>${s.state || '--'}</strong></td>
+            <td>${s.avg_temp ? parseFloat(s.avg_temp).toFixed(1) : '--'}</td>
+            <td>${s.total_rain ? parseFloat(s.total_rain).toFixed(1) : '0'}</td>
+            <td>${s.max_wind ? parseFloat(s.max_wind).toFixed(1) : '--'}</td>
+            <td>${s.lat ? parseFloat(s.lat).toFixed(2) : '--'}</td>
+            <td>${s.lon ? parseFloat(s.lon).toFixed(2) : '--'}</td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    // Bar chart
+    const validData = stateData.filter(s => s.state && s.avg_temp);
+    if (validData.length > 0) {
+        new Chart(document.getElementById('stateChart'), {
+            type: 'bar',
+            data: {
+                labels: validData.map(s => s.state),
+                datasets: [{
+                    label: 'Avg Temperature (°C)',
+                    data: validData.map(s => parseFloat(s.avg_temp).toFixed(1)),
+                    backgroundColor: 'rgba(211,47,47,0.6)',
+                }, {
+                    label: 'Total Rainfall (mm)',
+                    data: validData.map(s => parseFloat(s.total_rain || 0).toFixed(1)),
+                    backgroundColor: 'rgba(2,119,189,0.6)',
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+</script>
+{% endblock %}

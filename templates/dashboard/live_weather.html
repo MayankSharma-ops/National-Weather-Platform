@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Live Weather - Weather Analytics Platform{% endblock %}
+{% block nav_live %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-broadcast me-2"></i>Live Weather Data</h2>
+    <p class="text-muted">Real-time weather readings from active monitoring stations</p>
+</div>
+
+<div class="row g-3">
+    {% for item in latest_records %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card stat-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#283593,#3949ab);color:white;">
+                <strong><i class="bi bi-geo-alt me-1"></i>{{ item.station.name }}</strong>
+                <small>{{ item.station.station_id }}</small>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <i class="bi bi-thermometer-half text-danger" style="font-size:1.5rem;"></i>
+                        <h5 class="mb-0">{% if item.record.temperature %}{{ item.record.temperature|floatformat:1 }}°C{% else %}--{% endif %}</h5>
+                        <small class="text-muted">Temp</small>
+                    </div>
+                    <div class="col-4">
+                        <i class="bi bi-droplet text-primary" style="font-size:1.5rem;"></i>
+                        <h5 class="mb-0">{% if item.record.humidity %}{{ item.record.humidity|floatformat:0 }}%{% else %}--{% endif %}</h5>
+                        <small class="text-muted">Humidity</small>
+                    </div>
+                    <div class="col-4">
+                        <i class="bi bi-cloud-rain text-info" style="font-size:1.5rem;"></i>
+                        <h5 class="mb-0">{% if item.record.rainfall %}{{ item.record.rainfall|floatformat:1 }}mm{% else %}0{% endif %}</h5>
+                        <small class="text-muted">Rain</small>
+                    </div>
+                </div>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <small class="text-muted">Wind</small><br>
+                        <strong>{% if item.record.wind_speed %}{{ item.record.wind_speed|floatformat:1 }} km/h{% else %}--{% endif %}</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted">Pressure</small><br>
+                        <strong>{% if item.record.pressure %}{{ item.record.pressure|floatformat:0 }} hPa{% else %}--{% endif %}</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted">Visibility</small><br>
+                        <strong>{% if item.record.visibility %}{{ item.record.visibility|floatformat:1 }} km{% else %}--{% endif %}</strong>
+                    </div>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">{{ item.station.state }}</small>
+                    <small class="text-muted">{{ item.record.timestamp|date:"d M Y H:i" }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <i class="bi bi-broadcast" style="font-size:4rem; color:#ccc;"></i>
+        <h4 class="text-muted mt-3">No live weather data available</h4>
+        <p class="text-muted">Load sample data using: <code>python manage.py generate_sample_data</code></p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

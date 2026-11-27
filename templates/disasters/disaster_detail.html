@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} - Disaster Detail{% endblock %}
+{% block nav_disaster %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-exclamation-triangle me-2"></i>{{ event.title }}</h2>
+    <p class="text-muted">{{ event.get_disaster_type_display }} | {{ event.state }} {% if event.district %}/ {{ event.district }}{% endif %}</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <div class="card chart-card">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>Event Details</div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Type:</strong></div>
+                    <div class="col-md-9"><span class="badge bg-danger">{{ event.get_disaster_type_display }}</span></div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Severity:</strong></div>
+                    <div class="col-md-9"><span class="severity-{{ event.severity }}">{{ event.get_severity_display }}</span></div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Start Date:</strong></div>
+                    <div class="col-md-9">{{ event.start_date|date:"d M Y H:i" }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>End Date:</strong></div>
+                    <div class="col-md-9">{% if event.end_date %}{{ event.end_date|date:"d M Y H:i" }}{% else %}Ongoing{% endif %}</div>
+                </div>
+                {% if event.duration_days %}
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Duration:</strong></div>
+                    <div class="col-md-9">{{ event.duration_days }} days</div>
+                </div>
+                {% endif %}
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Description:</strong></div>
+                    <div class="col-md-9">{{ event.description|default:"No description available." }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Source:</strong></div>
+                    <div class="col-md-9">{{ event.source|default:"--" }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Verified:</strong></div>
+                    <div class="col-md-9">{% if event.is_verified %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-warning">Pending</span>{% endif %}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card mb-3">
+            <div class="card-body text-center">
+                <i class="bi bi-people text-danger" style="font-size:2rem;"></i>
+                <h3>{{ event.affected_population }}</h3>
+                <small class="text-muted">People Affected</small>
+            </div>
+        </div>
+        <div class="card stat-card mb-3">
+            <div class="card-body text-center">
+                <i class="bi bi-heart-pulse text-warning" style="font-size:2rem;"></i>
+                <h3>{{ event.casualties }}</h3>
+                <small class="text-muted">Casualties</small>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-rupee text-info" style="font-size:2rem;"></i>
+                <h3>₹{{ event.economic_loss_crores|floatformat:1 }} Cr</h3>
+                <small class="text-muted">Economic Loss</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Weather During Disaster -->
+<div class="card chart-card mb-4">
+    <div class="card-header"><i class="bi bi-cloud-sun me-2"></i>Weather Conditions During Event</div>
+    <div class="card-body">
+        <canvas id="weatherChart" height="100"></canvas>
+    </div>
+</div>
+
+{% if impact %}
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-clipboard-data me-2"></i>Impact Report</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.houses_damaged }}</h5><small>Houses Damaged</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.houses_destroyed }}</h5><small>Houses Destroyed</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.crops_affected_hectares|floatformat:0 }} ha</h5><small>Crops Affected</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.people_evacuated }}</h5><small>Evacuated</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.relief_camps }}</h5><small>Relief Camps</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.rescue_operations }}</h5><small>Rescue Ops</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>{{ impact.roads_damaged_km|floatformat:0 }} km</h5><small>Roads Damaged</small></div></div>
+            <div class="col-md-3"><div class="p-3 bg-light rounded text-center"><h5>₹{{ impact.relief_distributed_crores|floatformat:1 }} Cr</h5><small>Relief Distributed</small></div></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const wData = JSON.parse('{{ weather_data|escapejs }}');
+    if (wData.length > 0) {
+        new Chart(document.getElementById('weatherChart'), {
+            type: 'line',
+            data: {
+                labels: wData.map(d => d.date),
+                datasets: [
+                    { label: 'Avg Temp (°C)', data: wData.map(d => d.avg_temp), borderColor: '#d32f2f', tension: 0.4 },
+                    { label: 'Total Rainfall (mm)', data: wData.map(d => d.total_rain), borderColor: '#0277bd', tension: 0.4, yAxisID: 'y1' },
+                    { label: 'Max Wind (km/h)', data: wData.map(d => d.max_wind), borderColor: '#2e7d32', tension: 0.4 },
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { title: { display: true, text: 'Temp / Wind' } },
+                    y1: { type: 'linear', position: 'right', title: { display: true, text: 'Rainfall (mm)' }, grid: { drawOnChartArea: false } },
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

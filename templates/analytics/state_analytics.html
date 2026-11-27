@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ state_name }} Analytics{% endblock %}
+{% block nav_analytics %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-geo me-2"></i>{{ state_name }} - State Analytics</h2>
+    <p class="text-muted">Weather analytics for {{ stations|length }} stations in {{ state_name }}</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <h4>{% if state_daily.avg_temp %}{{ state_daily.avg_temp|floatformat:1 }}°C{% else %}--{% endif %}</h4>
+                <small class="text-muted">Average Temperature</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <h4>{% if state_daily.max_temp %}{{ state_daily.max_temp|floatformat:1 }}°C{% else %}--{% endif %}</h4>
+                <small class="text-muted">Maximum Temperature</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <h4>{% if state_daily.min_temp %}{{ state_daily.min_temp|floatformat:1 }}°C{% else %}--{% endif %}</h4>
+                <small class="text-muted">Minimum Temperature</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <h4>{% if state_daily.total_rain %}{{ state_daily.total_rain|floatformat:1 }}mm{% else %}--{% endif %}</h4>
+                <small class="text-muted">Total Rainfall</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card chart-card mb-4">
+    <div class="card-header"><i class="bi bi-graph-up me-2"></i>Monthly Trends</div>
+    <div class="card-body">
+        <canvas id="monthlyTrendChart" height="100"></canvas>
+    </div>
+</div>
+
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-broadcast me-2"></i>Stations in {{ state_name }}</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0">
+            <thead>
+                <tr><th>ID</th><th>Name</th><th>City</th><th>Lat</th><th>Long</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for s in stations %}
+                <tr>
+                    <td><code>{{ s.station_id }}</code></td>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.city|default:"--" }}</td>
+                    <td>{{ s.latitude|floatformat:2 }}</td>
+                    <td>{{ s.longitude|floatformat:2 }}</td>
+                    <td>{% if s.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+                    <td><a href="{% url 'analytics:station_detail' s.station_id %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const monthlyData = JSON.parse('{{ monthly_trends|escapejs }}');
+    if (monthlyData.length > 0) {
+        new Chart(document.getElementById('monthlyTrendChart'), {
+            type: 'line',
+            data: {
+                labels: monthlyData.map(d => `${d.year}-${String(d.month).padStart(2,'0')}`),
+                datasets: [
+                    { label: 'Avg Temp (°C)', data: monthlyData.map(d => d.avg_temp ? parseFloat(d.avg_temp).toFixed(1) : null), borderColor: '#d32f2f', tension: 0.4 },
+                    { label: 'Total Rain (mm)', data: monthlyData.map(d => d.total_rain ? parseFloat(d.total_rain).toFixed(1) : 0), borderColor: '#0277bd', tension: 0.4 },
+                ]
+            },
+            options: { responsive: true }
+        });
+    }
+</script>
+{% endblock %}

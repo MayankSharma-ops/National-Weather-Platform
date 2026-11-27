@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Spark Pipeline Jobs{% endblock %}
+{% block nav_spark %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-lightning-charge me-2"></i>Apache Spark Pipeline</h2>
+    <p class="text-muted">Big Data Processing Pipeline — Job History &amp; Management</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-12">
+        <div class="card chart-card">
+            <div class="card-header"><i class="bi bi-diagram-3 me-2"></i>Pipeline Architecture</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center text-center flex-wrap">
+                    <div class="p-3" style="flex:1;">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10" style="width:60px;height:60px;">
+                            <i class="bi bi-cloud-download text-primary" style="font-size:1.5rem;"></i>
+                        </div>
+                        <h6 class="mt-2">1. Data Ingestion</h6>
+                        <small class="text-muted">CSV/JSON weather data</small>
+                    </div>
+                    <i class="bi bi-arrow-right text-muted" style="font-size:1.5rem;"></i>
+                    <div class="p-3" style="flex:1;">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10" style="width:60px;height:60px;">
+                            <i class="bi bi-funnel text-warning" style="font-size:1.5rem;"></i>
+                        </div>
+                        <h6 class="mt-2">2. Clean &amp; Validate</h6>
+                        <small class="text-muted">Schema validation, dedup</small>
+                    </div>
+                    <i class="bi bi-arrow-right text-muted" style="font-size:1.5rem;"></i>
+                    <div class="p-3" style="flex:1;">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10" style="width:60px;height:60px;">
+                            <i class="bi bi-calculator text-success" style="font-size:1.5rem;"></i>
+                        </div>
+                        <h6 class="mt-2">3. Aggregate</h6>
+                        <small class="text-muted">Daily &amp; monthly stats</small>
+                    </div>
+                    <i class="bi bi-arrow-right text-muted" style="font-size:1.5rem;"></i>
+                    <div class="p-3" style="flex:1;">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10" style="width:60px;height:60px;">
+                            <i class="bi bi-exclamation-diamond text-danger" style="font-size:1.5rem;"></i>
+                        </div>
+                        <h6 class="mt-2">4. Anomaly Detection</h6>
+                        <small class="text-muted">Z-score based alerts</small>
+                    </div>
+                    <i class="bi bi-arrow-right text-muted" style="font-size:1.5rem;"></i>
+                    <div class="p-3" style="flex:1;">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-info bg-opacity-10" style="width:60px;height:60px;">
+                            <i class="bi bi-shield-check text-info" style="font-size:1.5rem;"></i>
+                        </div>
+                        <h6 class="mt-2">5. Risk Scoring</h6>
+                        <small class="text-muted">Composite disaster index</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-clock-history me-2"></i>Job Execution History</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0">
+            <thead>
+                <tr><th>Job Name</th><th>Type</th><th>Status</th><th>Started</th><th>Completed</th><th>Records In</th><th>Records Out</th><th>Error</th></tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td>{{ job.job_name }}</td>
+                    <td><span class="badge bg-secondary">{{ job.get_job_type_display }}</span></td>
+                    <td>
+                        {% if job.status == 'completed' %}<span class="badge bg-success">✓ Completed</span>
+                        {% elif job.status == 'running' %}<span class="badge bg-warning">⟳ Running</span>
+                        {% elif job.status == 'failed' %}<span class="badge bg-danger">✗ Failed</span>
+                        {% else %}<span class="badge bg-info">◷ Pending</span>{% endif %}
+                    </td>
+                    <td>{{ job.started_at|date:"d M Y H:i" }}</td>
+                    <td>{% if job.completed_at %}{{ job.completed_at|date:"d M Y H:i" }}{% else %}--{% endif %}</td>
+                    <td>{{ job.records_processed }}</td>
+                    <td>{{ job.records_output }}</td>
+                    <td>{% if job.error_message %}<span class="text-danger" title="{{ job.error_message }}">{{ job.error_message|truncatechars:30 }}</span>{% else %}--{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">No Spark jobs recorded. Run the pipeline to see results.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

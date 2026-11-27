@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Weather Analytics Platform{% endblock %}
+{% block nav_home %}active{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h2><i class="bi bi-speedometer2 me-2"></i>Dashboard</h2>
+        <p class="text-muted mb-0">National Weather Big Data Analytics &mdash; Real-time Overview</p>
+    </div>
+    <div>
+        <span class="badge bg-success fs-6"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem"></i> System Online</span>
+    </div>
+</div>
+
+<!-- Key Metrics Row -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary me-3">
+                    <i class="bi bi-broadcast"></i>
+                </div>
+                <div>
+                    <p class="stat-label">Active Stations</p>
+                    <h3 class="stat-value mb-0">{{ active_stations }}</h3>
+                    <small class="text-muted">of {{ total_stations }} total</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-success bg-opacity-10 text-success me-3">
+                    <i class="bi bi-database"></i>
+                </div>
+                <div>
+                    <p class="stat-label">Total Records</p>
+                    <h3 class="stat-value mb-0">{{ total_records|default:"0" }}</h3>
+                    <small class="text-muted">weather observations</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning me-3">
+                    <i class="bi bi-thermometer-half"></i>
+                </div>
+                <div>
+                    <p class="stat-label">Avg Temperature</p>
+                    <h3 class="stat-value mb-0">
+                        {% if recent_daily.avg_temp %}{{ recent_daily.avg_temp|floatformat:1 }}°C{% else %}--{% endif %}
+                    </h3>
+                    <small class="text-muted">last 30 days</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger me-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <p class="stat-label">Active Alerts</p>
+                    <h3 class="stat-value mb-0">{{ active_alerts|length }}</h3>
+                    <small class="text-muted">disaster warnings</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card chart-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up me-2"></i>Temperature & Rainfall Trend (30 Days)</span>
+                <span class="badge bg-primary">National Average</span>
+            </div>
+            <div class="card-body">
+                <canvas id="tempTrendChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card chart-card">
+            <div class="card-header">
+                <i class="bi bi-bell me-2"></i>Active Disaster Alerts
+            </div>
+            <div class="card-body">
+                {% if active_alerts %}
+                    {% for alert in active_alerts %}
+                    <div class="d-flex align-items-center mb-3 p-2 rounded" 
+                         style="background: {% if alert.alert_level == 'red' %}#ffebee{% elif alert.alert_level == 'orange' %}#fff3e0{% elif alert.alert_level == 'yellow' %}#fff8e1{% else %}#e8f5e9{% endif %};">
+                        <i class="bi bi-exclamation-circle-fill me-2 
+                           {% if alert.alert_level == 'red' %}text-danger
+                           {% elif alert.alert_level == 'orange' %}text-warning
+                           {% elif alert.alert_level == 'yellow' %}text-info
+                           {% else %}text-success{% endif %}" style="font-size:1.2rem;"></i>
+                        <div>
+                            <strong>{{ alert.title|truncatechars:40 }}</strong><br>
+                            <small class="text-muted">{{ alert.state }} | {{ alert.get_disaster_type_display }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-check-circle" style="font-size:2rem;color:#2e7d32;"></i>
+                        <p class="mt-2">No active alerts. All clear!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Weather Summary & Recent Disasters -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card chart-card">
+            <div class="card-header">
+                <i class="bi bi-cloud-sun me-2"></i>Weather Summary (Last 30 Days)
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="p-3">
+                            <i class="bi bi-thermometer-high text-danger" style="font-size:2rem;"></i>
+                            <h4 class="mt-2 mb-0">
+                                {% if recent_daily.max_temp %}{{ recent_daily.max_temp|floatformat:1 }}°C{% else %}--{% endif %}
+                            </h4>
+                            <small class="text-muted">Max Temp</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3">
+                            <i class="bi bi-thermometer-low text-info" style="font-size:2rem;"></i>
+                            <h4 class="mt-2 mb-0">
+                                {% if recent_daily.min_temp %}{{ recent_daily.min_temp|floatformat:1 }}°C{% else %}--{% endif %}
+                            </h4>
+                            <small class="text-muted">Min Temp</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3">
+                            <i class="bi bi-cloud-rain text-primary" style="font-size:2rem;"></i>
+                            <h4 class="mt-2 mb-0">
+                                {% if recent_daily.total_rain %}{{ recent_daily.total_rain|floatformat:1 }}mm{% else %}--{% endif %}
+                            </h4>
+                            <small class="text-muted">Total Rainfall</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card chart-card">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle me-2"></i>Recent Disaster Events
+            </div>
+            <div class="card-body p-0">
+                {% if recent_disasters %}
+                <table class="table table-hover mb-0">
+                    <thead style="background:#283593; color:white;">
+                        <tr>
+                            <th>Event</th>
+                            <th>Type</th>
+                            <th>State</th>
+                            <th>Severity</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in recent_disasters %}
+                        <tr>
+                            <td><a href="{% url 'disasters:detail' event.pk %}">{{ event.title|truncatechars:30 }}</a></td>
+                            <td>{{ event.get_disaster_type_display }}</td>
+                            <td>{{ event.state }}</td>
+                            <td><span class="severity-{{ event.severity }}">&#9679; {{ event.get_severity_display }}</span></td>
+                            <td>{{ event.start_date|date:"d M Y" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-clipboard-data" style="font-size:2rem;"></i>
+                    <p class="mt-2">No disaster events recorded yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Platform Info -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card chart-card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>Platform Architecture
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="p-3 rounded" style="background:#e3f2fd;">
+                            <i class="bi bi-cloud-download text-primary" style="font-size:2.5rem;"></i>
+                            <h5 class="mt-2">Data Ingestion</h5>
+                            <small class="text-muted">Public weather datasets (IMD, NOAA, OpenWeather) ingested via ETL pipeline</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 rounded" style="background:#fce4ec;">
+                            <i class="bi bi-lightning-charge text-danger" style="font-size:2.5rem;"></i>
+                            <h5 class="mt-2">Spark Processing</h5>
+                            <small class="text-muted">Apache Spark pipeline for aggregation, anomaly detection & risk scoring</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 rounded" style="background:#e8f5e9;">
+                            <i class="bi bi-bar-chart text-success" style="font-size:2.5rem;"></i>
+                            <h5 class="mt-2">Analytics Dashboard</h5>
+                            <small class="text-muted">Interactive charts, heatmaps, comparisons & real-time monitoring</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 rounded" style="background:#fff3e0;">
+                            <i class="bi bi-shield-check text-warning" style="font-size:2.5rem;"></i>
+                            <h5 class="mt-2">Disaster Management</h5>
+                            <small class="text-muted">Risk analysis, alerts, event tracking & impact assessment</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Temperature & Rainfall Trend Chart
+    const tempData = JSON.parse('{{ temp_trend|escapejs }}');
+    
+    if (tempData.length > 0) {
+        const labels = tempData.map(d => d.date);
+        const temps = tempData.map(d => d.avg_temp ? parseFloat(d.avg_temp).toFixed(1) : null);
+        const rain = tempData.map(d => d.total_rain ? parseFloat(d.total_rain).toFixed(1) : 0);
+
+        new Chart(document.getElementById('tempTrendChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Avg Temperature (°C)',
+                    data: temps,
+                    borderColor: '#d32f2f',
+                    backgroundColor: 'rgba(211,47,47,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y',
+                }, {
+                    label: 'Total Rainfall (mm)',
+                    data: rain,
+                    borderColor: '#0277bd',
+                    backgroundColor: 'rgba(2,119,189,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1',
+                }]
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: { type: 'linear', position: 'left', title: { display: true, text: 'Temperature (°C)' } },
+                    y1: { type: 'linear', position: 'right', title: { display: true, text: 'Rainfall (mm)' },
+                        grid: { drawOnChartArea: false } },
+                },
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+</script>
+{% endblock %}

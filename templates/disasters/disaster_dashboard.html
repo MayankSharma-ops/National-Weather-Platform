@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Disaster Management Dashboard{% endblock %}
+{% block nav_disaster %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-exclamation-triangle me-2"></i>Disaster Management Hub</h2>
+    <p class="text-muted">Track, analyze, and respond to natural disasters across India</p>
+</div>
+
+<!-- Key Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger me-3"><i class="bi bi-exclamation-octagon"></i></div>
+                <div>
+                    <p class="stat-label">Total Events</p>
+                    <h3 class="stat-value mb-0">{{ stats.total_events|default:"0" }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-people"></i></div>
+                <div>
+                    <p class="stat-label">People Affected</p>
+                    <h3 class="stat-value mb-0">{{ stats.total_affected|default:"0" }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-info bg-opacity-10 text-info me-3"><i class="bi bi-heart-pulse"></i></div>
+                <div>
+                    <p class="stat-label">Casualties</p>
+                    <h3 class="stat-value mb-0">{{ stats.total_casualties|default:"0" }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-success bg-opacity-10 text-success me-3"><i class="bi bi-currency-rupee"></i></div>
+                <div>
+                    <p class="stat-label">Economic Loss</p>
+                    <h3 class="stat-value mb-0">₹{{ stats.total_loss|default:"0"|floatformat:0 }}Cr</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Active Alerts -->
+{% if active_alerts %}
+<div class="card chart-card mb-4">
+    <div class="card-header bg-danger text-white"><i class="bi bi-bell-fill me-2"></i>Active Alerts</div>
+    <div class="card-body">
+        {% for alert in active_alerts %}
+        <div class="alert {% if alert.alert_level == 'red' %}alert-danger{% elif alert.alert_level == 'orange' %}alert-warning{% elif alert.alert_level == 'yellow' %}alert-info{% else %}alert-success{% endif %} d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill me-3" style="font-size:1.5rem;"></i>
+            <div>
+                <strong>{{ alert.title }}</strong><br>
+                <small>{{ alert.state }} | {{ alert.get_disaster_type_display }} | Valid until: {{ alert.valid_until|date:"d M Y H:i" }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card chart-card">
+            <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Disasters by Type</div>
+            <div class="card-body">
+                <canvas id="typeChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card chart-card">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Top Affected States</div>
+            <div class="card-body">
+                <canvas id="stateChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Events Table -->
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-clock-history me-2"></i>Recent Disaster Events</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0">
+            <thead>
+                <tr><th>Event</th><th>Type</th><th>State</th><th>Severity</th><th>Affected</th><th>Date</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for event in recent_disasters %}
+                <tr>
+                    <td>{{ event.title|truncatechars:40 }}</td>
+                    <td><span class="badge bg-secondary">{{ event.get_disaster_type_display }}</span></td>
+                    <td>{{ event.state }}</td>
+                    <td><span class="severity-{{ event.severity }}"><strong>{{ event.get_severity_display }}</strong></span></td>
+                    <td>{{ event.affected_population|default:"--" }}</td>
+                    <td>{{ event.start_date|date:"d M Y" }}</td>
+                    <td><a href="{% url 'disasters:detail' event.pk %}" class="btn btn-sm btn-outline-danger">Details</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center py-4 text-muted">No disaster events recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Disasters by type (Doughnut)
+    const typeData = JSON.parse('{{ by_type|escapejs }}');
+    if (typeData.length > 0) {
+        const colors = ['#d32f2f','#f57f17','#0277bd','#2e7d32','#6a1b9a','#e65100','#00695c','#283593','#4e342e','#37474f'];
+        new Chart(document.getElementById('typeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: typeData.map(d => d.disaster_type),
+                datasets: [{ data: typeData.map(d => d.count), backgroundColor: colors.slice(0, typeData.length) }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'right' } } }
+        });
+    }
+
+    // States bar chart
+    const stateData = JSON.parse('{{ by_state|escapejs }}');
+    if (stateData.length > 0) {
+        new Chart(document.getElementById('stateChart'), {
+            type: 'bar',
+            data: {
+                labels: stateData.map(d => d.state),
+                datasets: [{
+                    label: 'Disaster Events',
+                    data: stateData.map(d => d.count),
+                    backgroundColor: 'rgba(211,47,47,0.6)',
+                }]
+            },
+            options: { responsive: true, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Comparative Analysis{% endblock %}
+{% block nav_compare %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-bar-chart-line me-2"></i>Comparative Analysis</h2>
+    <p class="text-muted">Compare weather patterns across states</p>
+</div>
+
+<div class="card chart-card mb-4">
+    <div class="card-header"><i class="bi bi-bar-chart me-2"></i>State-wise Comparison</div>
+    <div class="card-body">
+        <canvas id="compChart" height="120"></canvas>
+    </div>
+</div>
+
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-table me-2"></i>State-wise Summary</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0" id="compTable">
+            <thead>
+                <tr><th>State</th><th>Avg Temperature (°C)</th><th>Total Rainfall (mm)</th><th>Avg Wind Speed (km/h)</th><th>Action</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const data = JSON.parse('{{ state_stats|escapejs }}');
+    const valid = data.filter(d => d.state);
+
+    // Populate table
+    const tbody = document.querySelector('#compTable tbody');
+    valid.forEach(d => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><strong>${d.state}</strong></td>
+            <td>${d.avg_temp ? parseFloat(d.avg_temp).toFixed(1) : '--'}</td>
+            <td>${d.total_rain ? parseFloat(d.total_rain).toFixed(1) : '0'}</td>
+            <td>${d.avg_wind ? parseFloat(d.avg_wind).toFixed(1) : '--'}</td>
+            <td><a href="/analytics/state/${d.state}/" class="btn btn-sm btn-outline-primary">Details</a></td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    // Chart
+    if (valid.length > 0) {
+        new Chart(document.getElementById('compChart'), {
+            type: 'bar',
+            data: {
+                labels: valid.map(d => d.state),
+                datasets: [
+                    { label: 'Avg Temp (°C)', data: valid.map(d => d.avg_temp ? parseFloat(d.avg_temp).toFixed(1) : 0), backgroundColor: 'rgba(211,47,47,0.6)' },
+                    { label: 'Total Rain (mm)', data: valid.map(d => d.total_rain ? parseFloat(d.total_rain).toFixed(1) : 0), backgroundColor: 'rgba(2,119,189,0.6)' },
+                    { label: 'Avg Wind (km/h)', data: valid.map(d => d.avg_wind ? parseFloat(d.avg_wind).toFixed(1) : 0), backgroundColor: 'rgba(46,125,50,0.6)' },
+                ]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'top' } } }
+        });
+    }
+</script>
+{% endblock %}

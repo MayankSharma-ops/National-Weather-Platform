@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Weather Analytics Platform{% endblock %}
+{% block nav_analytics %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-graph-up me-2"></i>Weather Analytics &amp; Spark Pipeline</h2>
+    <p class="text-muted">Big data analytics powered by Apache Spark</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-broadcast text-primary" style="font-size:1.5rem;"></i>
+                <h4 class="mt-2">{{ stats.total_stations }}</h4>
+                <small class="text-muted">Total Stations</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-check-circle text-success" style="font-size:1.5rem;"></i>
+                <h4 class="mt-2">{{ stats.active_stations }}</h4>
+                <small class="text-muted">Active Stations</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-database text-info" style="font-size:1.5rem;"></i>
+                <h4 class="mt-2">{{ stats.total_records }}</h4>
+                <small class="text-muted">Records</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-calendar-check text-warning" style="font-size:1.5rem;"></i>
+                <h4 class="mt-2">{{ stats.daily_aggregates }}</h4>
+                <small class="text-muted">Daily Aggregates</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-calendar-month text-danger" style="font-size:1.5rem;"></i>
+                <h4 class="mt-2">{{ stats.monthly_aggregates }}</h4>
+                <small class="text-muted">Monthly Aggregates</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Station List -->
+<div class="card chart-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-broadcast me-2"></i>Weather Stations</span>
+        <span class="badge bg-primary">{{ stations|length }} stations</span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Station ID</th>
+                    <th>Name</th>
+                    <th>State</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for station in stations %}
+                <tr>
+                    <td><code>{{ station.station_id }}</code></td>
+                    <td>{{ station.name }}</td>
+                    <td>{{ station.state }}</td>
+                    <td>{{ station.latitude|floatformat:2 }}, {{ station.longitude|floatformat:2 }}</td>
+                    <td>
+                        {% if station.is_active %}
+                        <span class="badge bg-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'analytics:station_detail' station.station_id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-graph-up"></i> View
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        No stations found. Run <code>python manage.py generate_sample_data</code> to load data.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Spark Jobs -->
+<div class="card chart-card">
+    <div class="card-header">
+        <i class="bi bi-lightning-charge me-2"></i>Recent Spark Pipeline Jobs
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Job Name</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Started</th>
+                    <th>Records Processed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in recent_jobs %}
+                <tr>
+                    <td>{{ job.job_name }}</td>
+                    <td>{{ job.get_job_type_display }}</td>
+                    <td>
+                        {% if job.status == 'completed' %}
+                        <span class="badge bg-success">Completed</span>
+                        {% elif job.status == 'running' %}
+                        <span class="badge bg-warning">Running</span>
+                        {% elif job.status == 'failed' %}
+                        <span class="badge bg-danger">Failed</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ job.started_at|date:"d M Y H:i" }}</td>
+                    <td>{{ job.records_processed }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">No Spark jobs recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

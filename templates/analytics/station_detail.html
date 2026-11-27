@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}{{ station.name }} - Station Analytics{% endblock %}
+{% block nav_analytics %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-broadcast me-2"></i>{{ station.name }}</h2>
+    <p class="text-muted">Station ID: {{ station.station_id }} | {{ station.state }} | 
+        Coordinates: {{ station.latitude|floatformat:4 }}, {{ station.longitude|floatformat:4 }}</p>
+</div>
+
+<!-- Station Info Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-geo-alt text-primary" style="font-size:1.5rem;"></i>
+                <h5 class="mt-2">{{ station.state }}</h5>
+                <small class="text-muted">{{ station.city|default:"--" }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-arrow-up-circle text-success" style="font-size:1.5rem;"></i>
+                <h5 class="mt-2">{% if station.elevation %}{{ station.elevation|floatformat:0 }}m{% else %}--{% endif %}</h5>
+                <small class="text-muted">Elevation</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                {% if station.is_active %}
+                <i class="bi bi-check-circle text-success" style="font-size:1.5rem;"></i>
+                <h5 class="mt-2 text-success">Active</h5>
+                {% else %}
+                <i class="bi bi-x-circle text-danger" style="font-size:1.5rem;"></i>
+                <h5 class="mt-2 text-danger">Inactive</h5>
+                {% endif %}
+                <small class="text-muted">Status</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center">
+            <div class="card-body">
+                <i class="bi bi-database text-info" style="font-size:1.5rem;"></i>
+                <h5 class="mt-2">{{ daily_data|length }}</h5>
+                <small class="text-muted">Daily Records (90 days)</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Temperature Chart -->
+<div class="card chart-card mb-4">
+    <div class="card-header"><i class="bi bi-graph-up me-2"></i>Temperature Trend (Last 90 Days)</div>
+    <div class="card-body">
+        <canvas id="tempChart" height="100"></canvas>
+    </div>
+</div>
+
+<!-- Daily Data Table -->
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-table me-2"></i>Daily Aggregated Data</div>
+    <div class="card-body p-0">
+        <div style="max-height:400px; overflow-y:auto;">
+        <table class="table table-hover table-sm mb-0">
+            <thead style="position:sticky;top:0;">
+                <tr>
+                    <th>Date</th>
+                    <th>Avg Temp (°C)</th>
+                    <th>Min</th>
+                    <th>Max</th>
+                    <th>Humidity (%)</th>
+                    <th>Rainfall (mm)</th>
+                    <th>Wind (km/h)</th>
+                    <th>Quality</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in daily_data %}
+                <tr>
+                    <td>{{ d.date|date:"d M Y" }}</td>
+                    <td>{% if d.avg_temperature %}{{ d.avg_temperature|floatformat:1 }}{% else %}--{% endif %}</td>
+                    <td>{% if d.min_temperature %}{{ d.min_temperature|floatformat:1 }}{% else %}--{% endif %}</td>
+                    <td>{% if d.max_temperature %}{{ d.max_temperature|floatformat:1 }}{% else %}--{% endif %}</td>
+                    <td>{% if d.avg_humidity %}{{ d.avg_humidity|floatformat:0 }}{% else %}--{% endif %}</td>
+                    <td>{{ d.total_rainfall|floatformat:1 }}</td>
+                    <td>{% if d.avg_wind_speed %}{{ d.avg_wind_speed|floatformat:1 }}{% else %}--{% endif %}</td>
+                    <td>
+                        {% if d.data_quality_score >= 0.9 %}
+                        <span class="badge bg-success">{{ d.data_quality_score|floatformat:2 }}</span>
+                        {% elif d.data_quality_score >= 0.7 %}
+                        <span class="badge bg-warning">{{ d.data_quality_score|floatformat:2 }}</span>
+                        {% else %}
+                        <span class="badge bg-danger">{{ d.data_quality_score|floatformat:2 }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chartData = JSON.parse('{{ chart_data|escapejs }}');
+    
+    if (chartData.length > 0) {
+        const labels = chartData.map(d => d.date).reverse();
+        const avgTemp = chartData.map(d => d.avg_temperature).reverse();
+        const minTemp = chartData.map(d => d.min_temperature).reverse();
+        const maxTemp = chartData.map(d => d.max_temperature).reverse();
+        const rainfall = chartData.map(d => parseFloat(d.total_rainfall)).reverse();
+
+        new Chart(document.getElementById('tempChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Max Temp', data: maxTemp, borderColor: '#d32f2f', borderDash: [5,5], fill: false, tension: 0.3 },
+                    { label: 'Avg Temp', data: avgTemp, borderColor: '#ff9800', backgroundColor: 'rgba(255,152,0,0.1)', fill: true, tension: 0.3 },
+                    { label: 'Min Temp', data: minTemp, borderColor: '#0277bd', borderDash: [5,5], fill: false, tension: 0.3 },
+                    { label: 'Rainfall (mm)', data: rainfall, type: 'bar', backgroundColor: 'rgba(2,119,189,0.3)', yAxisID: 'y1' },
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { title: { display: true, text: 'Temperature (°C)' } },
+                    y1: { type: 'linear', position: 'right', title: { display: true, text: 'Rainfall (mm)' }, grid: { drawOnChartArea: false } },
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

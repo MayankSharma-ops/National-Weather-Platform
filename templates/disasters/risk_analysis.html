@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Risk Analysis{% endblock %}
+{% block nav_risk %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-shield-exclamation me-2"></i>Disaster Risk Analysis</h2>
+    <p class="text-muted">Weather-correlated risk assessment across states</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card chart-card">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>High-Risk States</div>
+            <div class="card-body">
+                <canvas id="riskChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card chart-card">
+            <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Disaster Type Impact</div>
+            <div class="card-body">
+                <canvas id="impactChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card chart-card mb-4">
+    <div class="card-header"><i class="bi bi-table me-2"></i>State-wise Risk Summary</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0" id="riskTable">
+            <thead>
+                <tr><th>State</th><th>Total Events</th><th>Avg Severity</th><th>People Affected</th><th>Economic Loss (₹Cr)</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card chart-card">
+    <div class="card-header"><i class="bi bi-table me-2"></i>Disaster Type Analysis</div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-modern mb-0" id="typeTable">
+            <thead>
+                <tr><th>Disaster Type</th><th>Events</th><th>Avg Severity</th><th>Casualties</th><th>Economic Loss (₹Cr)</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const riskData = JSON.parse('{{ high_risk_states|escapejs }}');
+    const typeData = JSON.parse('{{ type_analysis|escapejs }}');
+
+    // Risk table
+    const riskBody = document.querySelector('#riskTable tbody');
+    riskData.forEach(d => {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td><strong>${d.state}</strong></td><td>${d.total_events}</td><td>${parseFloat(d.avg_severity).toFixed(1)}</td><td>${d.total_affected || 0}</td><td>₹${parseFloat(d.total_loss || 0).toFixed(1)}</td>`;
+        riskBody.appendChild(row);
+    });
+
+    // Type table
+    const typeBody = document.querySelector('#typeTable tbody');
+    typeData.forEach(d => {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td><strong>${d.disaster_type}</strong></td><td>${d.total_events}</td><td>${parseFloat(d.avg_severity).toFixed(1)}</td><td>${d.total_casualties || 0}</td><td>₹${parseFloat(d.total_loss || 0).toFixed(1)}</td>`;
+        typeBody.appendChild(row);
+    });
+
+    // Charts
+    if (riskData.length > 0) {
+        new Chart(document.getElementById('riskChart'), {
+            type: 'bar',
+            data: {
+                labels: riskData.map(d => d.state),
+                datasets: [{
+                    label: 'Disaster Events',
+                    data: riskData.map(d => d.total_events),
+                    backgroundColor: 'rgba(211,47,47,0.6)',
+                }]
+            },
+            options: { responsive: true, indexAxis: 'y' }
+        });
+    }
+
+    if (typeData.length > 0) {
+        const colors = ['#d32f2f','#f57f17','#0277bd','#2e7d32','#6a1b9a','#e65100','#00695c','#283593','#4e342e','#37474f'];
+        new Chart(document.getElementById('impactChart'), {
+            type: 'radar',
+            data: {
+                labels: typeData.map(d => d.disaster_type),
+                datasets: [{
+                    label: 'Events',
+                    data: typeData.map(d => d.total_events),
+                    borderColor: '#d32f2f',
+                    backgroundColor: 'rgba(211,47,47,0.2)',
+                }, {
+                    label: 'Avg Severity',
+                    data: typeData.map(d => d.avg_severity),
+                    borderColor: '#0277bd',
+                    backgroundColor: 'rgba(2,119,189,0.2)',
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+</script>
+{% endblock %}

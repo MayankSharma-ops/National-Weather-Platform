@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts - Disaster Management{% endblock %}
+{% block nav_alerts %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-bell me-2"></i>Disaster Alerts</h2>
+    <p class="text-muted">Active and past disaster alerts and warnings</p>
+</div>
+
+<h4 class="mb-3"><i class="bi bi-bell-fill text-danger me-2"></i>Active Alerts ({{ active_alerts|length }})</h4>
+{% for alert in active_alerts %}
+<div class="card mb-3 border-start border-4 {% if alert.alert_level == 'red' %}border-danger{% elif alert.alert_level == 'orange' %}border-warning{% elif alert.alert_level == 'yellow' %}border-info{% else %}border-success{% endif %}">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="alert-badge alert-{{ alert.alert_level }}">{{ alert.get_alert_level_display }}</span>
+                <h5 class="mt-2">{{ alert.title }}</h5>
+                <p class="text-muted">{{ alert.description|truncatechars:200 }}</p>
+                <small class="text-muted">
+                    <i class="bi bi-geo-alt"></i> {{ alert.state }} {% if alert.districts %}| {{ alert.districts }}{% endif %} |
+                    <i class="bi bi-clock"></i> Issued: {{ alert.issued_at|date:"d M Y H:i" }} |
+                    Valid until: {{ alert.valid_until|date:"d M Y H:i" }} |
+                    By: {{ alert.issued_by }}
+                </small>
+            </div>
+            <span class="badge bg-danger">ACTIVE</span>
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="card mb-4">
+    <div class="card-body text-center py-4">
+        <i class="bi bi-check-circle text-success" style="font-size:3rem;"></i>
+        <h5 class="mt-2 text-muted">No active alerts</h5>
+    </div>
+</div>
+{% endfor %}
+
+<h4 class="mb-3 mt-4"><i class="bi bi-clock-history text-secondary me-2"></i>Past Alerts</h4>
+{% for alert in past_alerts %}
+<div class="card mb-2">
+    <div class="card-body py-2 d-flex justify-content-between align-items-center">
+        <div>
+            <span class="alert-badge alert-{{ alert.alert_level }}">{{ alert.get_alert_level_display }}</span>
+            <strong class="ms-2">{{ alert.title }}</strong>
+            <small class="text-muted ms-2">{{ alert.state }} | {{ alert.issued_at|date:"d M Y" }}</small>
+        </div>
+        <span class="badge bg-secondary">Expired</span>
+    </div>
+</div>
+{% empty %}
+<p class="text-muted">No past alerts.</p>
+{% endfor %}
+{% endblock %}
